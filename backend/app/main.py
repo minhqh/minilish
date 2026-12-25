@@ -1,3 +1,4 @@
+import sys
 import os
 import shutil
 import uuid
@@ -133,7 +134,11 @@ def submit_sentence(
 
 
 # Phục vụ giao diện React đã build từ frontend/dist
-FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+_MEIPASS = getattr(sys, "_MEIPASS", None)
+if _MEIPASS:
+    FRONTEND_DIST_DIR = Path(_MEIPASS) / "frontend" / "dist"
+else:
+    FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
 if FRONTEND_DIST_DIR.exists():
     app.mount(
