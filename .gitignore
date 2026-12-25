@@ -1,0 +1,21 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+.venv/
+.env
+
+# Local Database & User Uploads
+backend/*.db
+backend/*.sqlite3
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Frontend Node & Build
+frontend/node_modules/
+frontend/dist/
+
+# PyInstaller & Executable
+build/
+dist/
+*.spec
+*.exe

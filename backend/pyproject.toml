@@ -1,0 +1,23 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "minhqh", email = "minh.hoquang.dev@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.4",
+    "google-genai>=3.12.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pymysql>=1.2.4",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
