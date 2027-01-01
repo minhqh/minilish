@@ -1,4 +1,14 @@
-import type { PromptDetail, PromptItem, Submission } from './types';
+import type {
+  EmailContent,
+  EssayContent,
+  PracticeAttempt,
+  PracticeItem,
+  PracticeItemDetail,
+  PromptDetail,
+  PromptItem,
+  Submission,
+  WritingLongPart,
+} from './types';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -9,7 +19,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export async function fetchPrompts(): Promise<PromptItem[]> {
-  const res = await fetch('/api/prompts');
+  const res = await fetch("/api/prompts");
   return handleResponse<PromptItem[]>(res);
 }
 
@@ -21,15 +31,15 @@ export async function fetchPromptDetail(id: number): Promise<PromptDetail> {
 export async function createPrompt(
   image: File,
   keyword1: string,
-  keyword2: string
+  keyword2: string,
 ): Promise<PromptItem> {
   const form = new FormData();
-  form.append('image', image);
-  form.append('keyword_1', keyword1);
-  form.append('keyword_2', keyword2);
+  form.append("image", image);
+  form.append("keyword_1", keyword1);
+  form.append("keyword_2", keyword2);
 
-  const res = await fetch('/api/prompts', {
-    method: 'POST',
+  const res = await fetch("/api/prompts", {
+    method: "POST",
     body: form,
   });
   return handleResponse<PromptItem>(res);
@@ -38,15 +48,78 @@ export async function createPrompt(
 export async function submitSentence(
   promptId: number,
   userSentence: string,
-  apiKey: string
+  apiKey: string,
 ): Promise<Submission> {
   const res = await fetch(`/api/prompts/${promptId}/submit`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
-      'X-Gemini-Api-Key': apiKey,
+      "Content-Type": "application/json",
+      "X-Gemini-Api-Key": apiKey,
     },
     body: JSON.stringify({ user_sentence: userSentence }),
   });
   return handleResponse<Submission>(res);
+}
+
+export async function fetchWritingItems<TContent>(
+  part: WritingLongPart,
+): Promise<PracticeItem<TContent>[]> {
+  const res = await fetch(`/api/writing/items?part=${part}`);
+  return handleResponse<PracticeItem<TContent>[]>(res);
+}
+
+export async function fetchWritingItemDetail<TContent, TFeedback>(
+  id: number,
+): Promise<PracticeItemDetail<TContent, TFeedback>> {
+  const res = await fetch(`/api/writing/items/${id}`);
+  return handleResponse<PracticeItemDetail<TContent, TFeedback>>(res);
+}
+
+export async function createEmailItem(payload: {
+  title: string;
+  sender: string;
+  subject: string;
+  email_body: string;
+  directions: string[];
+}): Promise<PracticeItem<EmailContent>> {
+  const res = await fetch("/api/writing/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<PracticeItem<EmailContent>>(res);
+}
+
+export async function createEssayItem(payload: {
+  title: string;
+  category: string;
+  topic_prompt: string;
+}): Promise<PracticeItem<EssayContent>> {
+  const res = await fetch("/api/writing/essay", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<PracticeItem<EssayContent>>(res);
+}
+
+export async function deleteWritingItem(id: number): Promise<void> {
+  const res = await fetch(`/api/writing/items/${id}`, { method: "DELETE" });
+  await handleResponse<{ deleted: boolean }>(res);
+}
+
+export async function submitWritingItem<TFeedback>(
+  itemId: number,
+  userText: string,
+  apiKey: string,
+): Promise<PracticeAttempt<TFeedback>> {
+  const res = await fetch(`/api/writing/items/${itemId}/submit`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Gemini-Api-Key": apiKey,
+    },
+    body: JSON.stringify({ user_text: userText }),
+  });
+  return handleResponse<PracticeAttempt<TFeedback>>(res);
 }

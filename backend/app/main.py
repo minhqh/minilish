@@ -10,7 +10,15 @@ from sqlalchemy.orm import Session
 
 from app.database import Base, engine, get_db
 from app.gemini import grade_toeic_sentence
-from app.models import Prompt, Submission
+from app.models import (
+    Prompt,
+    Submission,
+    PracticeAttempt,
+    PracticeItem,
+    Prompt,
+    Submission,
+)  # noqa: F401
+from app.routers.writing_long import router as writing_long_router
 from app.schemas import PromptDetailOut, PromptOut, SubmissionOut, SubmitRequest
 from fastapi.responses import FileResponse
 
@@ -30,6 +38,7 @@ app.add_middleware(
 )
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+app.include_router(writing_long_router)
 
 
 def _to_prompt_out(prompt: Prompt) -> PromptOut:
@@ -51,7 +60,9 @@ def create_prompt(
     db: Session = Depends(get_db),
 ):
     if not image.content_type or not image.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng ảnh."
+        )
 
     ext = Path(image.filename or "image.jpg").suffix or ".jpg"
     filename = f"{uuid.uuid4().hex}{ext}"
@@ -117,7 +128,9 @@ def submit_sentence(
             user_sentence=payload.user_sentence.strip(),
         )
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Lỗi gọi Gemini API: {exc}") from exc
+        raise HTTPException(
+            status_code=502, detail=f"Lỗi gọi Gemini API: {exc}"
+        ) from exc
 
     submission = Submission(
         prompt_id=prompt.id,
@@ -138,7 +151,9 @@ _MEIPASS = getattr(sys, "_MEIPASS", None)
 if _MEIPASS:
     FRONTEND_DIST_DIR = Path(_MEIPASS) / "frontend" / "dist"
 else:
-    FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    FRONTEND_DIST_DIR = (
+        Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    )
 
 if FRONTEND_DIST_DIR.exists():
     app.mount(
