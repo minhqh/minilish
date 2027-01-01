@@ -1,21 +1,46 @@
 # Python & uv
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
-.env
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 
-# Local Database & User Uploads
-backend/*.db
-backend/*.sqlite3
+# Environment & Local Database
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Uploaded images & Speaking audio recordings
+uploads/*
+!uploads/.gitkeep
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# Frontend Node & Build
-frontend/node_modules/
-frontend/dist/
-
-# PyInstaller & Executable
+# PyInstaller build artifacts & Executables
+*.exe
 build/
 dist/
 *.spec
-*.exe
+backend/build/
+backend/dist/
+backend/*.spec
+
+# Frontend (Node / Vite / TypeScript)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
