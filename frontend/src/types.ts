@@ -78,3 +78,31 @@ export interface PracticeItemDetail<
 > extends PracticeItem<TContent> {
   attempts: PracticeAttempt<TFeedback>[];
 }
+
+
+export type SpeakingPart =
+  | 's_read_aloud'
+  | 's_describe_picture'
+  | 's_respond_questions'
+  | 's_respond_info'
+  | 's_opinion';
+
+export interface SpeakingContent {
+  text?: string;
+  notes?: string;
+  scenario?: string;
+  info_text?: string;
+  question?: string;
+  topic_prompt?: string;
+  prep_seconds?: number;
+  speak_seconds?: number;
+}
+
+export interface SpeakingFeedback {
+  score: number;
+  transcript: string;
+  pronunciation_intonation_feedback: string;
+  grammar_vocab_feedback: string;
+  content_delivery_feedback: string;
+  sample_answer: string;
+}

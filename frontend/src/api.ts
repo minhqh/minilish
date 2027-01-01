@@ -8,7 +8,10 @@ import type {
   PromptItem,
   Submission,
   WritingLongPart,
-} from './types';
+  SpeakingContent,
+  SpeakingFeedback,
+  SpeakingPart,
+} from "./types";
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -122,4 +125,60 @@ export async function submitWritingItem<TFeedback>(
     body: JSON.stringify({ user_text: userText }),
   });
   return handleResponse<PracticeAttempt<TFeedback>>(res);
+}
+
+export async function fetchSpeakingItems(
+  part: SpeakingPart,
+): Promise<PracticeItem<SpeakingContent>[]> {
+  const res = await fetch(`/api/speaking/items?part=${part}`);
+  return handleResponse<PracticeItem<SpeakingContent>[]>(res);
+}
+
+export async function fetchSpeakingItemDetail(
+  id: number,
+): Promise<PracticeItemDetail<SpeakingContent, SpeakingFeedback>> {
+  const res = await fetch(`/api/speaking/items/${id}`);
+  return handleResponse<PracticeItemDetail<SpeakingContent, SpeakingFeedback>>(
+    res,
+  );
+}
+
+export async function createSpeakingItem(payload: {
+  part: SpeakingPart;
+  title: string;
+  content: SpeakingContent;
+  image?: File | null;
+}): Promise<PracticeItem<SpeakingContent>> {
+  const form = new FormData();
+  form.append("part", payload.part);
+  form.append("title", payload.title);
+  form.append("content_json", JSON.stringify(payload.content));
+  if (payload.image) {
+    form.append("image", payload.image);
+  }
+  const res = await fetch("/api/speaking/items", {
+    method: "POST",
+    body: form,
+  });
+  return handleResponse<PracticeItem<SpeakingContent>>(res);
+}
+
+export async function deleteSpeakingItem(id: number): Promise<void> {
+  const res = await fetch(`/api/speaking/items/${id}`, { method: "DELETE" });
+  await handleResponse<{ deleted: boolean }>(res);
+}
+
+export async function submitSpeakingAudio(
+  itemId: number,
+  audioBlob: Blob,
+  apiKey: string,
+): Promise<PracticeAttempt<SpeakingFeedback>> {
+  const form = new FormData();
+  form.append("audio", audioBlob, "recording.webm");
+  const res = await fetch(`/api/speaking/items/${itemId}/submit`, {
+    method: "POST",
+    headers: { "X-Gemini-Api-Key": apiKey },
+    body: form,
+  });
+  return handleResponse<PracticeAttempt<SpeakingFeedback>>(res);
 }

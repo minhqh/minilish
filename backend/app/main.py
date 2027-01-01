@@ -18,6 +18,7 @@ from app.models import (
     Prompt,
     Submission,
 )  # noqa: F401
+from app.routers.speaking import router as speaking_router
 from app.routers.writing_long import router as writing_long_router
 from app.schemas import PromptDetailOut, PromptOut, SubmissionOut, SubmitRequest
 from fastapi.responses import FileResponse
@@ -39,6 +40,7 @@ app.add_middleware(
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 app.include_router(writing_long_router)
+app.include_router(speaking_router)
 
 
 def _to_prompt_out(prompt: Prompt) -> PromptOut:

@@ -8,8 +8,9 @@ import {
 import type { PromptDetail, PromptItem, Submission } from "./types";
 import WritingEmail from "./features/WritingEmail";
 import WritingEssay from "./features/WritingEssay";
+import SpeakingPractice from './features/SpeakingPractice';
 
-type ActiveTab = "p1" | "email" | "essay";
+type ActiveTab = 'p1' | 'email' | 'essay' | 'speaking';
 
 const API_KEY_STORAGE = "minilish_gemini_api_key";
 const DRAFT_PREFIX = "minilish_draft_";
@@ -452,6 +453,7 @@ export default function App() {
             { id: "p1" as const, label: `Q1–5 · Picture (${prompts.length})` },
             { id: "email" as const, label: "Q6–7 · Email" },
             { id: "essay" as const, label: "Q8 · Essay" },
+            { id: 'speaking' as const, label: '🎙 Speaking (Q1–11)' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -474,6 +476,7 @@ export default function App() {
 
         {activeTab === "email" && <WritingEmail apiKey={apiKey} />}
         {activeTab === "essay" && <WritingEssay apiKey={apiKey} />}
+        {activeTab === 'speaking' && <SpeakingPractice apiKey={apiKey} />}
 
         {activeTab === "p1" && (
           <>

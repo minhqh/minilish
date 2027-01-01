@@ -143,3 +143,21 @@ class PracticeItemOut(BaseModel):
 
 class PracticeItemDetailOut(PracticeItemOut):
     attempts: list[PracticeAttemptOut] = []
+
+class SpeakingGradeResult(BaseModel):
+    score: int = Field(..., ge=0, le=5, description="TOEIC Speaking score (0-3 for Q1-10, 0-5 for Q11)")
+    transcript: str = Field(
+        ..., description="Accurate verbatim transcription of what the student actually spoke"
+    )
+    pronunciation_intonation_feedback: str = Field(
+        ..., description="Feedback in Vietnamese on pronunciation, word stress, intonation, and pacing"
+    )
+    grammar_vocab_feedback: str = Field(
+        ..., description="Feedback in Vietnamese on grammar accuracy, sentence structures, and vocabulary"
+    )
+    content_delivery_feedback: str = Field(
+        ..., description="Feedback in Vietnamese on task completion, relevance, coherence, and fluency"
+    )
+    sample_answer: str = Field(
+        ..., description="A natural, high-scoring spoken sample in English (for Read Aloud, provide phrasing/stress tips with '/' pauses)"
+    )

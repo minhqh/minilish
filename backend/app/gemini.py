@@ -2,7 +2,7 @@ import mimetypes
 from pathlib import Path
 from google import genai
 from google.genai import types
-from app.schemas import GradeResult
+from app.schemas import GradeResult, SpeakingGradeResult
 
 SYSTEM_PROMPT = """
 You are an official TOEIC Writing rater grading Questions 1-5 (Write a sentence based on a picture).
@@ -136,3 +136,127 @@ def grade_toeic_essay(
         ),
     )
     return EssayGradeResult.model_validate_json(response.text)
+
+SPEAKING_PART_CONFIG = {
+    "s_read_aloud": {
+        "name": "Questions 1-2: Read a Text Aloud",
+        "max_score": 3,
+        "rubric": (
+            "Scale 0-3 (Pronunciation, Intonation & Stress):\n"
+            "- 3: Highly intelligible pronunciation; natural stress, rhythm, and intonation matching punctuation and meaning.\n"
+            "- 2: Generally intelligible with minor mispronunciations or occasional unnatural pauses/stress.\n"
+            "- 1: Frequent mispronunciations, choppy rhythm, or flat intonation that strains the listener.\n"
+            "- 0: Silent, completely unintelligible, or did not read the given text."
+        ),
+    },
+    "s_describe_picture": {
+        "name": "Questions 3-4: Describe a Picture",
+        "max_score": 3,
+        "rubric": (
+            "Scale 0-3:\n"
+            "- 3: Clear, detailed, accurate description of the main action, people, and background; good grammar/vocab and clear delivery.\n"
+            "- 2: Accurately describes main elements with minor grammar/vocab errors or slightly limited detail.\n"
+            "- 1: Very limited description, major errors obscuring meaning, or inaccurate details.\n"
+            "- 0: Silent, off-topic, or incomprehensible."
+        ),
+    },
+    "s_respond_questions": {
+        "name": "Questions 5-7: Respond to Questions",
+        "max_score": 3,
+        "rubric": (
+            "Scale 0-3:\n"
+            "- 3: Directly and thoroughly answers the question with relevant details/reasons; clear delivery and accurate grammar.\n"
+            "- 2: Answers the question appropriately but with minor language errors or slightly brief support.\n"
+            "- 1: Incomplete answer, frequent pauses, or significant errors interfering with meaning.\n"
+            "- 0: Silent, off-topic, or incomprehensible."
+        ),
+    },
+    "s_respond_info": {
+        "name": "Questions 8-10: Respond to Questions Using Information Provided",
+        "max_score": 3,
+        "rubric": (
+            "Scale 0-3:\n"
+            "- 3: Accurately extracts and communicates all required facts from the provided schedule/document; clear and natural delivery.\n"
+            "- 2: Mostly accurate information (may miss a minor detail) with minor grammar or delivery issues.\n"
+            "- 1: Missing key information, factual inaccuracies, or heavy hesitation.\n"
+            "- 0: Silent, completely inaccurate, or incomprehensible."
+        ),
+    },
+    "s_opinion": {
+        "name": "Question 11: Express an Opinion",
+        "max_score": 5,
+        "rubric": (
+            "Scale 0-5:\n"
+            "- 5: Clear opinion well-supported by specific reasons and examples; sustained, fluent delivery; varied and accurate grammar/vocab.\n"
+            "- 4: Clear opinion with solid reasons; generally fluent with minor grammar/pronunciation slips.\n"
+            "- 3: States an opinion with basic or repetitive support; noticeable hesitation or language errors.\n"
+            "- 2: Limited development, frequent pauses, or errors that make ideas hard to follow.\n"
+            "- 1: Very brief, fragmented, or mostly unclear.\n"
+            "- 0: Silent, off-topic, or incomprehensible."
+        ),
+    },
+}
+
+
+def grade_toeic_speaking(
+    api_key: str,
+    part: str,
+    content: dict,
+    audio_bytes: bytes,
+    audio_mime_type: str,
+    image_file_path: str | None = None,
+) -> tuple[SpeakingGradeResult, int]:
+    cfg = SPEAKING_PART_CONFIG.get(part)
+    if not cfg:
+        raise ValueError(f"Unsupported speaking part: {part}")
+
+    client = genai.Client(api_key=api_key)
+    max_score = cfg["max_score"]
+
+    system_prompt = (
+        f"You are an official TOEIC Speaking rater grading {cfg['name']}.\n"
+        f"Listen carefully to the student's audio recording and evaluate it strictly.\n\n"
+        f"Official Rubric:\n{cfg['rubric']}\n\n"
+        f"Score MUST be an integer from 0 to {max_score}.\n"
+        "Respond strictly matching the JSON schema. Transcribe accurately in `transcript` "
+        "(write '(No speech detected)' if silent). Write all `*_feedback` fields clearly and constructively in Vietnamese "
+        "(point out specific mispronounced words or grammar mistakes from the audio). "
+        "Provide `sample_answer` in natural spoken English."
+    )
+
+    parts_list: list = [
+        types.Part.from_bytes(data=audio_bytes, mime_type=audio_mime_type)
+    ]
+
+    if image_file_path:
+        img_path = Path(image_file_path)
+        if img_path.is_file():
+            img_mime, _ = mimetypes.guess_type(img_path)
+            parts_list.append(
+                types.Part.from_bytes(
+                    data=img_path.read_bytes(),
+                    mime_type=img_mime or "image/jpeg",
+                )
+            )
+
+    prompt_lines = [f"Task: {cfg['name']}"]
+    for key, val in content.items():
+        if val:
+            prompt_lines.append(f"{key}: {val}")
+    parts_list.append("\n".join(prompt_lines))
+
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=parts_list,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            response_mime_type="application/json",
+            response_schema=SpeakingGradeResult,
+            temperature=0.2,
+        ),
+    )
+
+    result = SpeakingGradeResult.model_validate_json(response.text)
+    if result.score > max_score:
+        result.score = max_score
+    return result, max_score
